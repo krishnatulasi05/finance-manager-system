@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}Savings Goals - Finance Manager{% endblock %}
+{% block content %}
+<h3 class="fw-bold mb-4">Savings Goals</h3>
+
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="card shadow-sm border-0">
+            <div class="card-body p-4">
+                <h6 class="fw-bold mb-3">New Goal</h6>
+                <form method="POST" novalidate>
+                    {{ form.hidden_tag() }}
+                    <div class="mb-3">
+                        {{ form.goal.label(class="form-label") }}
+                        {{ form.goal(class="form-control", placeholder="e.g. Buy Laptop") }}
+                    </div>
+                    <div class="mb-3">
+                        {{ form.target_amount.label(class="form-label") }}
+                        <div class="input-group">
+                            <span class="input-group-text">{{ currency }}</span>
+                            {{ form.target_amount(class="form-control", step="0.01") }}
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        {{ form.saved_amount.label(class="form-label") }}
+                        <div class="input-group">
+                            <span class="input-group-text">{{ currency }}</span>
+                            {{ form.saved_amount(class="form-control", step="0.01") }}
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        {{ form.deadline.label(class="form-label") }}
+                        {{ form.deadline(class="form-control", type="date") }}
+                    </div>
+                    {{ form.submit(class="btn btn-primary w-100 rounded-pill") }}
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        <div class="row g-3">
+            {% for g in goals %}
+            <div class="col-md-6">
+                <div class="card shadow-sm border-0 h-100 savings-goal-card">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <h6 class="fw-bold">{{ g.goal }}</h6>
+                            <form action="{{ url_for('savings.delete_goal', goal_id=g.id) }}" method="POST" onsubmit="return confirm('Delete this goal?')">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button class="btn btn-sm btn-link text-danger p-0"><i class="bi bi-trash"></i></button>
+                            </form>
+                        </div>
+                        <div class="progress mb-2" style="height: 10px;">
+                            <div class="progress-bar bg-success" style="width: {{ g.percentage }}%"></div>
+                        </div>
+                        <p class="small text-muted mb-2">
+                            {{ currency }}{{ "%.2f"|format(g.saved_amount) }} saved of {{ currency }}{{ "%.2f"|format(g.target_amount) }}
+                            ({{ g.percentage }}%) &middot; {{ currency }}{{ "%.2f"|format(g.remaining) }} remaining
+                        </p>
+                        {% if g.created_at %}
+                        <p class="small text-muted mb-2">Created: {{ (g.created_at|india_time).strftime('%d %b %Y, %I:%M %p') }}</p>
+                        {% endif %}
+                        {% if g.deadline %}
+                        <p class="small text-muted">Deadline: {{ g.deadline.strftime('%d %b %Y') }}</p>
+                        {% endif %}
+                        <form action="{{ url_for('savings.update_progress', goal_id=g.id) }}" method="POST" class="d-flex gap-2 mt-2">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <input type="number" step="0.01" name="amount" class="form-control form-control-sm" placeholder="Add amount">
+                            <button class="btn btn-sm btn-outline-success">Add</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            {% else %}
+            <p class="text-muted">No savings goals yet. Create one to start tracking!</p>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}

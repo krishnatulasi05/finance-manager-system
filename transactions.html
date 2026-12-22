@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}Transactions - Finance Manager{% endblock %}
+{% block content %}
+<h3 class="fw-bold mb-4">Transaction History</h3>
+
+<form method="GET" class="card shadow-sm border-0 p-3 mb-4">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-3">
+            <label class="form-label small">Search</label>
+            <input type="text" name="search" class="form-control" value="{{ filters.search }}" placeholder="Title...">
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small">Type</label>
+            <select name="type" class="form-select">
+                <option value="all" {{ 'selected' if filters.type == 'all' }}>All</option>
+                <option value="income" {{ 'selected' if filters.type == 'income' }}>Income</option>
+                <option value="expense" {{ 'selected' if filters.type == 'expense' }}>Expense</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small">Category</label>
+            <select name="category" class="form-select">
+                <option value="">All</option>
+                {% for c in categories %}
+                <option value="{{ c }}" {{ 'selected' if filters.category == c }}>{{ c }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small">From</label>
+            <input type="date" name="date_from" class="form-control" value="{{ filters.date_from }}">
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small">To</label>
+            <input type="date" name="date_to" class="form-control" value="{{ filters.date_to }}">
+        </div>
+        <div class="col-md-1">
+            <button type="submit" class="btn btn-primary w-100"><i class="bi bi-funnel"></i></button>
+        </div>
+    </div>
+    <div class="row g-2 mt-1">
+        <div class="col-md-3">
+            <select name="sort" class="form-select form-select-sm" onchange="this.form.submit()">
+                <option value="date_desc" {{ 'selected' if filters.sort == 'date_desc' }}>Most recently added</option>
+                <option value="date_asc" {{ 'selected' if filters.sort == 'date_asc' }}>Least recently added</option>
+                <option value="amount_desc" {{ 'selected' if filters.sort == 'amount_desc' }}>Amount: High to Low</option>
+                <option value="amount_asc" {{ 'selected' if filters.sort == 'amount_asc' }}>Amount: Low to High</option>
+            </select>
+        </div>
+    </div>
+</form>
+
+<div class="transaction-totals d-flex flex-wrap gap-3 mb-3">
+    <span class="badge bg-success-subtle text-success fs-6">Total Income: {{ currency }}{{ "%.2f"|format(total_income) }}</span>
+    <span class="badge bg-danger-subtle text-danger fs-6">Total Expense: {{ currency }}{{ "%.2f"|format(total_expense) }}</span>
+</div>
+
+<div class="table-responsive transaction-table card shadow-sm border-0">
+    <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+            <tr>
+                <th>Date &amp; Time</th>
+                <th>Type</th>
+                <th>Title</th>
+                <th>Category</th>
+                <th class="text-end">Amount</th>
+                <th class="text-center">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for r in rows %}
+            <tr>
+                <td data-label="Date & Time">
+                    <div>{{ r.date.strftime('%d %b %Y') }}</div>
+                    <small class="text-muted">
+                        {% if r.created_at %}{{ (r.created_at|india_time).strftime('%I:%M %p') }}{% else %}Time not recorded{% endif %}
+                    </small>
+                </td>
+                <td data-label="Type">
+                    <span class="badge {{ 'bg-success' if r.type == 'income' else 'bg-danger' }}">{{ r.type|capitalize }}</span>
+                </td>
+                <td data-label="Title">{{ r.title }}</td>
+                <td data-label="Category">{{ r.category }}</td>
+                <td data-label="Amount" class="text-end fw-semibold {{ 'text-success' if r.type == 'income' else 'text-danger' }}">
+                    {{ '+' if r.type == 'income' else '-' }}{{ currency }}{{ "%.2f"|format(r.amount) }}
+                </td>
+                <td data-label="Actions" class="text-center transaction-actions">
+                    {% if r.type == 'income' %}
+                    <a href="{{ url_for('income.edit_income', income_id=r.id) }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-pencil"></i></a>
+                    <form action="{{ url_for('income.delete_income', income_id=r.id) }}" method="POST" class="d-inline" onsubmit="return confirm('Delete this income entry?')">
+                    {% else %}
+                    <a href="{{ url_for('expense.edit_expense', expense_id=r.id) }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-pencil"></i></a>
+                    <form action="{{ url_for('expense.delete_expense', expense_id=r.id) }}" method="POST" class="d-inline" onsubmit="return confirm('Delete this expense entry?')">
+                    {% endif %}
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                    </form>
+                </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="6" class="text-center text-muted py-4">No transactions found.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

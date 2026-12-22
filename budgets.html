@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Budgets - Finance Manager{% endblock %}
+{% block content %}
+<h3 class="fw-bold mb-4">Budget Planner</h3>
+
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="card shadow-sm border-0">
+            <div class="card-body p-4">
+                <h6 class="fw-bold mb-3">Set a Budget</h6>
+                <form method="POST" novalidate>
+                    {{ form.hidden_tag() }}
+                    <div class="mb-3">
+                        {{ form.category.label(class="form-label") }}
+                        {{ form.category(class="form-select") }}
+                    </div>
+                    <div class="mb-3">
+                        {{ form.budget.label(class="form-label") }}
+                        <div class="input-group">
+                            <span class="input-group-text">{{ currency }}</span>
+                            {{ form.budget(class="form-control", step="0.01") }}
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-6 mb-3">
+                            {{ form.month.label(class="form-label") }}
+                            {{ form.month(class="form-select") }}
+                        </div>
+                        <div class="col-6 mb-3">
+                            {{ form.year.label(class="form-label") }}
+                            {{ form.year(class="form-control") }}
+                        </div>
+                    </div>
+                    {{ form.submit(class="btn btn-primary w-100 rounded-pill") }}
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        <div class="card shadow-sm border-0">
+            <div class="card-body p-4">
+                <h6 class="fw-bold mb-3">Status for {{ view_month }}/{{ view_year }}</h6>
+                {% for b in status %}
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between">
+                        <strong>{{ b.category }}</strong>
+                        <span class="{{ 'text-danger fw-bold' if b.exceeded else 'text-muted' }}">
+                            {{ currency }}{{ "%.2f"|format(b.used) }} / {{ currency }}{{ "%.2f"|format(b.budget) }}
+                        </span>
+                    </div>
+                    <div class="progress" style="height: 10px;">
+                        <div class="progress-bar {{ 'bg-danger' if b.exceeded else 'bg-primary' }}"
+                             style="width: {{ [b.percentage, 100]|min }}%"></div>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <small class="text-muted">
+                            {{ b.percentage }}% used &middot; {{ currency }}{{ "%.2f"|format(b.remaining) }} remaining
+                            {% if b.exceeded %}<span class="text-danger">&middot; Budget exceeded!</span>{% endif %}
+                        </small>
+                        <form action="{{ url_for('budget.delete_budget', budget_id=b.id) }}" method="POST" onsubmit="return confirm('Remove this budget?')">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button class="btn btn-sm btn-link text-danger p-0">Remove</button>
+                        </form>
+                    </div>
+                </div>
+                {% else %}
+                <p class="text-muted">No budgets set for this period yet.</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

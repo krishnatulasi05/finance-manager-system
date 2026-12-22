@@ -1,0 +1,201 @@
+{% extends "base.html" %}
+{% block title %}Dashboard - Finance Manager{% endblock %}
+{% block content %}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <h3 class="fw-bold mb-0">Dashboard</h3>
+    <form method="GET" class="d-flex align-items-center gap-2">
+        <label for="dashboard-month" class="visually-hidden">Month</label>
+        <select id="dashboard-month" name="month" class="form-select" onchange="this.form.submit()">
+            {% for m in range(1, 13) %}
+            <option value="{{ m }}" {{ 'selected' if m == selected_month }}>{{ ['','January','February','March','April','May','June','July','August','September','October','November','December'][m] }}</option>
+            {% endfor %}
+        </select>
+        <label for="dashboard-year" class="visually-hidden">Year</label>
+        <select id="dashboard-year" name="year" class="form-select" onchange="this.form.submit()">
+            {% for y in range(current_year - 4, current_year + 1) %}
+            <option value="{{ y }}" {{ 'selected' if y == selected_year }}>{{ y }}</option>
+            {% endfor %}
+        </select>
+    </form>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+        <div class="stat-card stat-balance">
+            <i class="bi bi-wallet2"></i>
+            <div class="stat-label">Total Balance</div>
+            <div class="stat-value">{{ currency }}{{ "%.2f"|format(total_balance) }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="stat-card stat-income">
+            <i class="bi bi-arrow-down-circle"></i>
+            <div class="stat-label">Monthly Income</div>
+            <div class="stat-value">{{ currency }}{{ "%.2f"|format(month_income) }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="stat-card stat-expense">
+            <i class="bi bi-arrow-up-circle"></i>
+            <div class="stat-label">Monthly Expense</div>
+            <div class="stat-value">{{ currency }}{{ "%.2f"|format(month_expense) }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="stat-card stat-savings">
+            <i class="bi bi-piggy-bank"></i>
+            <div class="stat-label">Monthly Savings</div>
+            <div class="stat-value">{{ currency }}{{ "%.2f"|format(month_savings) }}</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="card shadow-sm border-0 h-100">
+            <div class="card-body">
+                <h6 class="fw-bold mb-2">Expense Categories</h6>
+                {% if pie_labels %}
+                <canvas id="pieChart" height="220"></canvas>
+                <ul class="list-group list-group-flush mt-3">
+                    {% for label in pie_labels %}
+                    <li class="list-group-item d-flex justify-content-between px-0 py-1">
+                        <span>{{ label }}</span>
+                        <span class="fw-semibold">{{ currency }}{{ "%.2f"|format(pie_values[loop.index0]) }}</span>
+                    </li>
+                    {% endfor %}
+                    <li class="list-group-item d-flex justify-content-between px-0 py-1 border-top fw-bold">
+                        <span>Total</span>
+                        <span>{{ currency }}{{ "%.2f"|format(pie_total) }}</span>
+                    </li>
+                </ul>
+                {% else %}
+                <p class="text-muted small">No expenses recorded for this month.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-8">
+        <div class="card shadow-sm border-0 h-100">
+            <div class="card-body">
+                <h6 class="fw-bold">Income vs Expense (last 6 months)</h6>
+                <canvas id="barChart" height="180"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mt-1">
+    <div class="col-lg-7">
+        <div class="card shadow-sm border-0 h-100">
+            <div class="card-body">
+                <h6 class="fw-bold">Balance Growth</h6>
+                <canvas id="lineChart" height="150"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="card shadow-sm border-0 h-100">
+            <div class="card-body">
+                <h6 class="fw-bold d-flex justify-content-between">
+                    Recent Transactions
+                    <a href="{{ url_for('transactions.transactions') }}" class="small">View all</a>
+                </h6>
+                <ul class="list-group list-group-flush">
+                    {% for t in recent_transactions %}
+                    <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                        <div>
+                            <div class="fw-semibold">{{ t.title }}</div>
+                            <small class="text-muted">{{ t.category }} &middot; {{ t.date.strftime('%d %b') }}</small>
+                        </div>
+                        <span class="fw-bold {{ 'text-success' if t.type == 'income' else 'text-danger' }}">
+                            {{ '+' if t.type == 'income' else '-' }}{{ currency }}{{ "%.2f"|format(t.amount) }}
+                        </span>
+                    </li>
+                    {% else %}
+                    <li class="list-group-item px-0 text-muted">No transactions yet.</li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card shadow-sm border-0 mt-4">
+    <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h6 class="fw-bold mb-0">Savings Goals &mdash; {{ ['','January','February','March','April','May','June','July','August','September','October','November','December'][selected_month] }} {{ selected_year }}</h6>
+            <span class="badge bg-success-subtle text-success">Saved: {{ currency }}{{ "%.2f"|format(monthly_savings_total) }}</span>
+        </div>
+        <div class="row g-3">
+            {% for g in savings_goals %}
+            <div class="col-md-4">
+                <div class="p-3 border rounded-3 savings-goal-card">
+                    <div class="d-flex justify-content-between">
+                        <strong>{{ g.goal }}</strong>
+                        <span class="text-muted small">{{ g.percentage }}%</span>
+                    </div>
+                    <div class="progress my-2" style="height: 8px;">
+                        <div class="progress-bar bg-success" style="width: {{ g.percentage }}%"></div>
+                    </div>
+                    <small class="text-muted d-block">This month: {{ currency }}{{ "%.2f"|format(monthly_amounts[g.id]) }}</small>
+                    <small class="text-muted">Total: {{ currency }}{{ "%.0f"|format(g.saved_amount) }} of {{ currency }}{{ "%.0f"|format(g.target_amount) }} &middot; Remaining: {{ currency }}{{ "%.0f"|format(g.remaining) }}</small>
+                </div>
+            </div>
+            {% else %}
+            <p class="text-muted mb-0">No savings were added in this month.</p>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+const chartTextColor = getComputedStyle(document.body).getPropertyValue('color') || '#333';
+
+{% if pie_labels %}
+new Chart(document.getElementById('pieChart'), {
+    type: 'doughnut',
+    data: {
+        labels: {{ pie_labels|tojson }},
+        datasets: [{
+            data: {{ pie_values|tojson }},
+            backgroundColor: ['#4f46e5','#ec4899','#f59e0b','#10b981','#3b82f6','#ef4444','#8b5cf6','#14b8a6','#f97316','#6366f1'],
+        }]
+    },
+    options: { plugins: { legend: { position: 'bottom', labels: { boxWidth: 12 } } } }
+});
+{% endif %}
+
+new Chart(document.getElementById('barChart'), {
+    type: 'bar',
+    data: {
+        labels: {{ bar_labels|tojson }},
+        datasets: [
+            { label: 'Income', data: {{ bar_income|tojson }}, backgroundColor: '#10b981' },
+            { label: 'Expense', data: {{ bar_expense|tojson }}, backgroundColor: '#ef4444' }
+        ]
+    },
+    options: { responsive: true, scales: { y: { beginAtZero: true } } }
+});
+
+new Chart(document.getElementById('lineChart'), {
+    type: 'line',
+    data: {
+        labels: {{ line_labels|tojson }},
+        datasets: [{
+            label: 'Balance',
+            data: {{ line_balances|tojson }},
+            borderColor: '#4f46e5',
+            backgroundColor: 'rgba(79,70,229,0.15)',
+            fill: true,
+            tension: 0.35
+        }]
+    },
+    options: { responsive: true, plugins: { legend: { display: false } } }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Profile - Finance Manager{% endblock %}
+{% block content %}
+<h3 class="fw-bold mb-4">Profile</h3>
+
+<div class="row g-4">
+    <div class="col-md-6">
+        <div class="card shadow-sm border-0">
+            <div class="card-body p-4">
+                <h6 class="fw-bold mb-3">Account Details</h6>
+                <form method="POST" novalidate>
+                    {{ form.hidden_tag() }}
+                    <div class="mb-3">
+                        {{ form.username.label(class="form-label") }}
+                        {{ form.username(class="form-control") }}
+                    </div>
+                    <div class="mb-3">
+                        {{ form.email.label(class="form-label") }}
+                        {{ form.email(class="form-control") }}
+                    </div>
+                    <div class="mb-3">
+                        {{ form.currency.label(class="form-label") }}
+                        {{ form.currency(class="form-select") }}
+                    </div>
+                    {{ form.submit(class="btn btn-primary rounded-pill px-4") }}
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card shadow-sm border-0">
+            <div class="card-body p-4">
+                <h6 class="fw-bold mb-3">Change Password</h6>
+                <form method="POST" action="{{ url_for('profile.change_password') }}" novalidate>
+                    {{ pwd_form.hidden_tag() }}
+                    <div class="mb-3">
+                        {{ pwd_form.current_password.label(class="form-label") }}
+                        {{ pwd_form.current_password(class="form-control") }}
+                    </div>
+                    <div class="mb-3">
+                        {{ pwd_form.new_password.label(class="form-label") }}
+                        {{ pwd_form.new_password(class="form-control") }}
+                    </div>
+                    <div class="mb-3">
+                        {{ pwd_form.confirm_new_password.label(class="form-label") }}
+                        {{ pwd_form.confirm_new_password(class="form-control") }}
+                    </div>
+                    {{ pwd_form.submit(class="btn btn-outline-primary rounded-pill px-4") }}
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

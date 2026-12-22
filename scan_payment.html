@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Scan & Pay - Finance Manager{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-7 col-xl-6">
+        <div class="card shadow-sm border-0 payment-scan-card">
+            <div class="card-body p-4 p-md-5">
+                <div class="d-flex align-items-center gap-3 mb-3">
+                    <div class="payment-scan-icon"><i class="bi bi-qr-code-scan"></i></div>
+                    <div><h3 class="fw-bold mb-1">Scan & Pay</h3><p class="text-muted mb-0">Scan a shop's UPI payment QR.</p></div>
+                </div>
+                <div class="alert alert-info small"><i class="bi bi-shield-check me-1"></i> Only valid <code>upi://pay</code> QR codes are accepted. Confirm the merchant and amount in your UPI app before paying.</div>
+
+                <button type="button" id="start-scanner" class="btn btn-outline-primary w-100 mb-3"><i class="bi bi-camera me-1"></i> Open camera scanner</button>
+                <div id="qr-reader" class="d-none mb-3" aria-label="QR code camera scanner"></div>
+
+                <form method="POST" id="payment-form" novalidate>
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="mb-3">
+                        <label for="upi_uri" class="form-label">Scanned payment QR data</label>
+                        <textarea id="upi_uri" name="upi_uri" class="form-control" rows="3" required placeholder="Scan a QR, or paste its UPI payment link here"></textarea>
+                        <div class="form-text">For security, non-payment QR codes are rejected.</div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="manual_amount" class="form-label">Amount if QR has none</label>
+                            <div class="input-group"><span class="input-group-text">{{ currency }}</span><input id="manual_amount" name="manual_amount" type="number" min="0.01" max="10000000" step="0.01" class="form-control" placeholder="0.00"></div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="category" class="form-label">Expense category</label>
+                            <select id="category" name="category" class="form-select" required>
+                                {% for category in categories %}<option value="{{ category }}" {{ 'selected' if category == 'Others' }}>{{ category }}</option>{% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    <button class="btn btn-primary w-100 rounded-pill"><i class="bi bi-arrow-right-circle me-1"></i> Review payment</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script>
+    (() => {
+        const button = document.getElementById('start-scanner');
+        const reader = document.getElementById('qr-reader');
+        const input = document.getElementById('upi_uri');
+        let scanner;
+
+        button.addEventListener('click', async () => {
+            if (!window.Html5Qrcode) { alert('The QR scanner could not load. Paste the UPI payment link instead.'); return; }
+            reader.classList.remove('d-none');
+            button.disabled = true;
+            scanner = new Html5Qrcode('qr-reader');
+            try {
+                await scanner.start({ facingMode: 'environment' }, { fps: 10, qrbox: { width: 240, height: 240 } }, async decodedText => {
+                    input.value = decodedText;
+                    await scanner.stop();
+                    reader.classList.add('d-none');
+                    button.disabled = false;
+                });
+            } catch (error) {
+                reader.classList.add('d-none');
+                button.disabled = false;
+                alert('Camera access was unavailable. You can paste the UPI payment link instead.');
+            }
+        });
+    })();
+</script>
+{% endblock %}
